@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindGuard – Student Wellness Self-Check</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #5ba4cf;
+            --primary-dark: #4588ae;
+            --secondary: #7bc7ac;
+            --bg-soft: #f0f7f4;
+            --text-main: #2c3e50;
+            --text-light: #7f8c8d;
+            --white: #ffffff;
+            --danger: #ff7675;
+            --warning: #fab1a0;
+            --success: #55efc4;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-soft);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 40px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-top: 30px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden { display: none !important; }
+
+        h1 { font-size: 2.2rem; color: var(--primary); margin-bottom: 0.5rem; text-align: center; }
+        h2 { font-size: 1.5rem; margin-bottom: 1.5rem; color: var(--text-main); }
+        .subtitle { text-align: center; color: var(--text-light); margin-bottom: 2rem; }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--secondary);
+            transition: width 0.3s ease;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 1rem;
+        }
+        .btn:hover { background: var(--primary-dark); transform: scale(1.05); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .btn-secondary { background: var(--secondary); }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-center { display: block; margin: 20px auto; }
+
+        /* Question Blocks */
+        .question-block { margin-bottom: 35px; }
+        .question-text { font-weight: 600; margin-bottom: 15px; display: block; }
+
+        .rating-group { display: flex; justify-content: space-between; gap: 8px; }
+        .rating-option { flex: 1; position: relative; }
+        .rating-option input { opacity: 0; position: absolute; width: 100%; height: 100%; cursor: pointer; }
+        .rating-option label {
+            display: block;
+            text-align: center;
+            padding: 12px 0;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+        .rating-option input:checked + label {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: translateY(-3px);
+        }
+
+        /* Tips */
+        .dynamic-tip {
+            font-size: 0.9rem;
+            color: var(--secondary);
+            font-weight: 500;
+            margin-top: 10px;
+            min-height: 1.2em;
+            font-style: italic;
+        }
+
+        /* Results Card */
+        .result-card {
+            text-align: center;
+            border-radius: var(--radius);
+            padding: 30px;
+            margin-bottom: 30px;
+            transition: 0.5s;
+        }
+        .result-card.status-low { background: #e3fcf7; border: 2px solid var(--success); }
+        .result-card.status-med { background: #fff8ee; border: 2px solid var(--warning); }
+        .result-card.status-high { background: #fff1f0; border: 2px solid var(--danger); }
+
+        .stress-icon { font-size: 4rem; margin-bottom: 10px; display: block; }
+        .stress-label { font-size: 1.5rem; font-weight: 800; text-transform: uppercase; }
+
+        /* Chart */
+        .chart-container { position: relative; height: 250px; width: 100%; margin: 20px 0; }
+
+        .why-section {
+            background: #f1f7fe;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 0.95rem;
+        }
+
+        .disclaimer {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        @media (max-width: 600px) {
+            .rating-group { flex-wrap: wrap; }
+            .rating-option { flex: 1 1 30%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Landing Page -->
+        <section id="landing-page" class="card">
+            <div style="text-align: center;">
+                <span style="font-size: 60px;">🌿</span>
+                <h1>MindGuard</h1>
+                <p class="subtitle">A Student Wellness Self-Check Tool</p>
+                
+                <div class="why-section" style="text-align: left;">
+                    <strong>Why Early Support Matters:</strong>
+                    <p style="margin-top: 8px;">Early intervention can reduce the impact of academic stress by 70%. Checking in with yourself today helps prevent burnout tomorrow. This tool helps you see patterns you might have missed.</p>
+                </div>
+
+                <button class="btn btn-center" onclick="showPage('survey-page')">Start Self-Check</button>
+            </div>
+        </section>
+
+        <!-- Survey Page -->
+        <section id="survey-page" class="card hidden">
+            <div class="progress-container">
+                <div id="progress-bar"></div>
+            </div>
+            <h2>Wellness Check-In</h2>
+            <form id="wellnessForm">
+                <!-- Q1 -->
+                <div class="question-block" data-q="1">
+                    <label class="question-text">1. How stressed have you felt this week?</label>
+                    <div class="rating-group">
+                        <div class="rating-option"><input type="radio" name="q1" value="1" required><label>1</label></div>
+                        <div class="rating-option"><input type="radio" name="q1" value="2"><label>2</label></div>
+                        <div class="rating-option"><input type="radio" name="q1" value="3"><label>3</label></div>
+                        <div class="rating-option"><input type="radio" name="q1" value="4"><label>4</label></div>
+                        <div class="rating-option"><input type="radio" name="q1" value="5"><label>5</label></div>
+                    </div>
+                    <p class="dynamic-tip" id="tip-q1"></p>
+                </div>
+
+                <!-- Q2 -->
+                <div class="question-block" data-q="2">
+                    <label class="question-text">2. How well are you sleeping? (1=Poor, 5=Great)</label>
+                    <div class="rating-group">
+                        <div class="rating-option"><input type="radio" name="q2" value="5" required><label>1</label></div>
+                        <div class="rating-option"><input type="radio" name="q2" value="4"><label>2</label></div>
+                        <div class="rating-option"><input type="radio" name="q2" value="3"><label>3</label></div>
+                        <div class="rating-option"><input type="radio" name="q2" value="2"><label>4</label></div>
+                        <div class="rating-option"><input type="radio" name="q2" value="1"><label>5</label></div>
+                    </div>
+                    <p class="dynamic-tip" id="tip-q2"></p>
+                </div>
+
+                <!-- Q3 -->
+                <div class="question-block" data-q="3">
+                    <label class="question-text">3. How motivated do you feel in class? (1=Low, 5=High)</label>
+                    <div class="rating-group">
+                        <div class="rating-option"><input type="radio" name="q3" value="5" required><label>1</label></div>
+                        <div class="rating-option"><input type="radio" name="q3" value="4"><label>2</label></div>
+                        <div class="rating-option"><input type="radio" name="q3" value="3"><label>3</label></div>
+                        <div class="rating-option"><input type="radio" name="q3" value="2"><label>4</label></div>
+                        <div class="rating-option"><input type="radio" name="q3" value="1"><label>5</label></div>
+                    </div>
+                    <p class="dynamic-tip" id="tip-q3"></p>
+                </div>
+
+                <!-- Q4 -->
+                <div class="question-block" data-q="4">
+                    <label class="question-text">4. Do you feel socially supported?</label>
+                    <div class="rating-group">
+                        <div class="rating-option"><input type="radio" name="q4" value="5" required><label>1</label></div>
+                        <div class="rating-option"><input type="radio" name="q4" value="4"><label>2</label></div>
+                        <div class="rating-option"><input type="radio" name="q4" value="3"><label>3</label></div>
+                        <div class="rating-option"><input type="radio" name="q4" value="2"><label>4</label></div>
+                        <div class="rating-option"><input type="radio" name="q4" value="1"><label>5</label></div>
+                    </div>
+                    <p class="dynamic-tip" id="tip-q4"></p>
+                </div>
+
+                <!-- Q5 -->
+                <div class="question-block" data-q="5">
+                    <label class="question-text">5. Have you felt overwhelmed recently?</label>
+                    <div class="rating-group">
+                        <div class="rating-option"><input type="radio" name="q5" value="1" required><label>1</label></div>
+                        <div class="rating-option"><input type="radio" name="q5" value="2"><label>2</label></div>
+                        <div class="rating-option"><input type="radio" name="q5" value="3"><label>3</label></div>
+                        <div class="rating-option"><input type="radio" name="q5" value="4"><label>4</label></div>
+                        <div class="rating-option"><input type="radio" name="q5" value="5"><label>5</label></div>
+                    </div>
+                    <p class="dynamic-tip" id="tip-q5"></p>
+                </div>
+
+                <button type="submit" class="btn btn-center">Show My Results</button>
+            </form>
+        </section>
+
+        <!-- Results Page -->
+        <section id="result-page" class="card hidden">
+            <div id="result-visual" class="result-card">
+                <span id="stress-icon" class="stress-icon">😊</span>
+                <div id="stress-label" class="stress-label">Low Stress</div>
+                <p id="stress-text" style="margin-top: 10px;"></p>
+            </div>
+
+            <h3 style="margin-bottom: 10px;">Score Breakdown</h3>
+            <div class="chart-container">
+                <canvas id="wellnessChart"></canvas>
+            </div>
+
+            <div class="why-section" id="suggestions">
+                <strong>Recommended Steps:</strong>
+                <ul id="suggestion-list" style="margin-top:10px; padding-left:20px;"></ul>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button class="btn btn-secondary" id="downloadBtn">Download Summary</button>
+                <button class="btn btn-outline" onclick="location.reload()">Reset Quiz</button>
+            </div>
+
+            <p class="disclaimer">
+                <strong>Responsible Use:</strong> This tool is meant for personal reflection and is NOT a clinical diagnosis. If you are experiencing a crisis, please contact local emergency services or campus counseling immediately.
+            </p>
+        </section>
+    </div>
+
+    <script>
+        const tips = {
+            q1: ["Great to hear!", "Keep monitoring.", "A bit high, take breaks.", "Remember to breathe.", "Consider talking to someone."],
+            q2: ["Rest is recovery.", "Try to sleep earlier.", "Consistency is key.", "Avoid screens before bed.", "Sleep is your superpower."],
+            q3: ["Learning is a journey.", "Set small goals.", "Focus on one thing.", "Take it step by step.", "You've got this."],
+            q4: ["Community matters.", "Reach out to a friend.", "You aren't alone.", "Find your tribe.", "Support is strength."],
+            q5: ["You're doing well.", "Breathe through it.", "One day at a time.", "Break tasks down.", "It's okay to ask for help."]
+        };
+
+        const state = {
+            answered: new Set(),
+            scores: [0, 0, 0, 0, 0]
+        };
+
+        function showPage(id) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            window.scrollTo(0,0);
+        }
+
+        // Progress & Tips
+        document.querySelectorAll('input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const qName = e.target.name;
+                const val = parseInt(e.target.value);
+                state.answered.add(qName);
+                
+                // Update progress
+                const progress = (state.answered.size / 5) * 100;
+                document.getElementById('progress-bar').style.width = progress + '%';
+
+                // Update Tip
+                const qIndex = qName.charAt(1);
+                // Convert value 1-5 to 0-4 for tips array
+                // For inverted logic questions (q2, q3, q4), we use the visual 1-5 index
+                const displayVal = parseInt(e.target.nextElementSibling.innerText) - 1;
+                document.getElementById(`tip-q${qIndex}`).innerText = tips[qName][displayVal];
+            });
+        });
+
+        const form = document.getElementById('wellnessForm');
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const data = new FormData(form);
+            const values = [
+                parseInt(data.get('q1')),
+                parseInt(data.get('q2')),
+                parseInt(data.get('q3')),
+                parseInt(data.get('q4')),
+                parseInt(data.get('q5'))
+            ];
+            const total = values.reduce((a, b) => a + b, 0);
+            renderResults(total, values);
+        });
+
+        function renderResults(total, values) {
+            const icon = document.getElementById('stress-icon');
+            const label = document.getElementById('stress-label');
+            const visual = document.getElementById('result-visual');
+            const text = document.getElementById('stress-text');
+            const list = document.getElementById('suggestion-list');
+            
+            list.innerHTML = "";
+            let status = "", category = "", suggestions = [];
+
+            if (total >= 18) {
+                status = "status-high"; category = "High Stress"; icon.innerText = "😟";
+                text.innerText = "You're feeling quite overwhelmed. Please prioritize your mental health.";
+                suggestions = ["Book a session with campus counseling.", "Practice deep breathing (4-7-8 technique).", "Inform a teacher about your workload.", "Unplug from social media for 24 hours."];
+            } else if (total >= 10) {
+                status = "status-med"; category = "Moderate Stress"; icon.innerText = "😐";
+                text.innerText = "You're under some pressure. A few adjustments could help you feel much better.";
+                suggestions = ["Take a 20-minute walk in nature.", "Organize your tasks by priority.", "Call a friend just to chat.", "Try a 10-minute mindfulness app."];
+            } else {
+                status = "status-low"; category = "Low Stress"; icon.innerText = "😊";
+                text.innerText = "You're doing great! Your wellness levels are healthy and balanced.";
+                suggestions = ["Keep maintaining your sleep schedule.", "Offer support to a classmate.", "Journal about your successes.", "Keep a healthy work-life balance."];
+            }
+
+            visual.className = `result-card ${status}`;
+            label.innerText = category;
+            suggestions.forEach(s => {
+                const li = document.createElement('li');
+                li.innerText = s;
+                list.appendChild(li);
+            });
+
+            initChart(values);
+            showPage('result-page');
+
+            // Download Logic
+            document.getElementById('downloadBtn').onclick = () => {
+                const report = `MindGuard Wellness Summary\nResult: ${category}\nTotal Score: ${total}/25\n\nTips:\n${suggestions.join('\n')}\n\nDisclaimer: Not a medical diagnosis.`;
+                const blob = new Blob([report], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'MindGuard_Summary.txt';
+                a.click();
+            };
+        }
+
+        function initChart(data) {
+            const ctx = document.getElementById('wellnessChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Stress', 'Sleep', 'Motivation', 'Social', 'Overwhelm'],
+                    datasets: [{
+                        label: 'Your Levels (High = More Concern)',
+                        data: data,
+                        backgroundColor: ['#ff7675', '#5ba4cf', '#7bc7ac', '#fab1a0', '#a29bfe'],
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, max: 5 } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
